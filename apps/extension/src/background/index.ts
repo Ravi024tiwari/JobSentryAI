@@ -100,7 +100,7 @@ async function getApiUrl(): Promise<string> {
 async function getAuthTokenFromCookies(): Promise<string | null> {
   try {
     const cookie =
-      (await chrome.cookies.get({ url: 'https://job-sentry-i.vercel.app', name: 'token' })) ||
+      (await chrome.cookies.get({ url: 'https://job-sentry-ai.vercel.app', name: 'token' })) ||
       (await chrome.cookies.get({ url: 'https://jobsentryai-1.onrender.com', name: 'token' })) ||
       (await chrome.cookies.get({ url: 'http://localhost:3000', name: 'token' })) ||
       (await chrome.cookies.get({ url: 'http://localhost:5000', name: 'token' })) ||

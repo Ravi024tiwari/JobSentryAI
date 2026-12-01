@@ -59,10 +59,16 @@ export interface VerifyJobResponse {
   error?: string;
 }
 
-const API_BASE =
-  typeof window !== 'undefined'
-    ? '/api/v1'
-    : (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1');
+function resolveApiBase(): string {
+  const configured = process.env.NEXT_PUBLIC_API_URL?.trim();
+  if (configured) {
+    const clean = configured.replace(/\/+$/, '');
+    return clean.endsWith('/api/v1') ? clean : `${clean}/api/v1`;
+  }
+  return typeof window !== 'undefined' ? '/api/v1' : 'http://localhost:5000/api/v1';
+}
+
+export const API_BASE = resolveApiBase();
 
 async function parseJsonResponse<T = any>(response: Response): Promise<T> {
   const rawText = await response.text();
@@ -158,8 +164,18 @@ export async function logoutUser(): Promise<{ success: boolean; message: string 
 
 export async function getCurrentUser(): Promise<User | null> {
   try {
+    const headers: Record<string, string> = {};
+    if (typeof window !== 'undefined') {
+      try {
+        const cached = localStorage.getItem('jobsentry_user');
+        const parsed = cached ? JSON.parse(cached) : null;
+        if (parsed?.id) headers['x-user-id'] = parsed.id;
+      } catch {}
+    }
+
     const response = await fetch(`${API_BASE}/me`, {
       method: 'GET',
+      headers,
       credentials: 'include',
     });
 

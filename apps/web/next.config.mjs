@@ -1,7 +1,12 @@
+const defaultBackendUrl =
+  process.env.NODE_ENV === 'production'
+    ? 'https://jobsentryai-1.onrender.com'
+    : 'http://localhost:5000';
+
 const rawBackendUrl =
   process.env.BACKEND_API_URL ||
   process.env.NEXT_PUBLIC_API_URL ||
-  'https://jobsentryai-1.onrender.com';
+  defaultBackendUrl;
 
 // Strip trailing /api/v1, /api, or slash so rewrites never double-prefix /api/v1/api/v1
 const BACKEND_URL = rawBackendUrl

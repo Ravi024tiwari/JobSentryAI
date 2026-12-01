@@ -23,6 +23,7 @@ import {
   Mail,
 } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
+import { API_BASE } from '@/lib/api-client';
 
 interface ApplicationItem {
   id: string;
@@ -128,7 +129,7 @@ export default function ApplicationsPage() {
       const headers: Record<string, string> = {};
       if (user?.id) headers['x-user-id'] = user.id;
 
-      const res = await fetch('/api/v1/applications', {
+      const res = await fetch(`${API_BASE}/applications`, {
         headers,
         credentials: 'include',
       });
@@ -149,7 +150,7 @@ export default function ApplicationsPage() {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (user?.id) headers['x-user-id'] = user.id;
 
-      const res = await fetch(`/api/v1/applications/${id}/status`, {
+      const res = await fetch(`${API_BASE}/applications/${id}/status`, {
         method: 'PATCH',
         headers,
         credentials: 'include',
@@ -174,7 +175,7 @@ export default function ApplicationsPage() {
       const headers: Record<string, string> = {};
       if (user?.id) headers['x-user-id'] = user.id;
 
-      await fetch(`/api/v1/applications/${id}`, {
+      await fetch(`${API_BASE}/applications/${id}`, {
         method: 'DELETE',
         headers,
         credentials: 'include',
@@ -201,7 +202,7 @@ export default function ApplicationsPage() {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (user?.id) headers['x-user-id'] = user.id;
 
-      const res = await fetch('/api/v1/applications', {
+      const res = await fetch(`${API_BASE}/applications`, {
         method: 'POST',
         headers,
         credentials: 'include',
