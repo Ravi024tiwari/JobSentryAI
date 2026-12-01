@@ -3,8 +3,18 @@ import type { ExtractedJobData } from '../content/parsers';
 const DEFAULT_API_URL = 'https://jobsentryai-1.onrender.com/api/v1';
 
 // Service Worker for JobSentry AI Extension
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener(async () => {
   console.log('[JobSentry AI] Extension installed successfully.');
+  // Migrate stale localhost API URL overrides to live production default on update
+  try {
+    const stored = await chrome.storage.local.get(['apiUrl']);
+    if (
+      typeof stored.apiUrl === 'string' &&
+      (stored.apiUrl.includes('localhost:5000') || stored.apiUrl.includes('127.0.0.1:5000'))
+    ) {
+      await chrome.storage.local.remove(['apiUrl']);
+    }
+  } catch {}
   updateToolbarBadge();
   setupPeriodicAlarms();
 });
@@ -173,15 +183,38 @@ async function handleVerifyJob(job: ExtractedJobData) {
     jobUrl: job.jobUrl,
   };
 
-  const res = await fetch(`${apiUrl}/jobs/verify-direct`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(payload),
-  });
+  // Keep MV3 Service Worker alive while Render cold-starts (up to ~60s)
+  const keepAlive = setInterval(() => {
+    chrome.runtime.getPlatformInfo(() => {});
+  }, 20000);
 
-  const data = await res.json();
+  let res: Response;
+  try {
+    res = await fetch(`${apiUrl}/jobs/verify-direct`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+  } catch (err: any) {
+    clearInterval(keepAlive);
+    throw new Error(
+      `Network error reaching ${apiUrl}. Wait 20–30s if Render is waking up and click Retry Scan, or check Extension Settings (${err?.message || 'Failed to fetch'}).`
+    );
+  } finally {
+    clearInterval(keepAlive);
+  }
+
+  const rawText = await res.text();
+  let data: any;
+  try {
+    data = JSON.parse(rawText);
+  } catch {
+    throw new Error(
+      `Server returned non-JSON response (HTTP ${res.status}). Render may be waking up — please click Retry Scan in a moment.`
+    );
+  }
 
   if (!res.ok) {
     throw new Error(data.error || 'Failed to verify job listing with JobSentry AI');

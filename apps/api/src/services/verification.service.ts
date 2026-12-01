@@ -110,7 +110,7 @@ export class VerificationService {
 
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 30000); // 30s timeout for web research + LLM
+      const timeoutId = setTimeout(() => controller.abort(), 75000); // 75s timeout to accommodate Render cold start + LLM research
 
       const aiResponse = await fetch(`${aiEngineUrl}/verify`, {
         method: 'POST',

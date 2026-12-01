@@ -298,6 +298,17 @@ export function Popup() {
                 onChange={(e) => setApiUrl(e.target.value)}
                 className="w-full text-xs px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-slate-900 outline-none focus:border-slate-900"
               />
+              <button
+                type="button"
+                onClick={() => {
+                  const prodUrl = 'https://jobsentryai-1.onrender.com/api/v1';
+                  setApiUrl(prodUrl);
+                  chrome.storage.local.set({ apiUrl: prodUrl });
+                }}
+                className="mt-1.5 text-[10.5px] font-semibold text-blue-600 hover:underline cursor-pointer"
+              >
+                Reset to Live Production Server ↺
+              </button>
             </div>
             <div className="flex items-center justify-between pt-1">
               <button
