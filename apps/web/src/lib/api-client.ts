@@ -64,6 +64,27 @@ const API_BASE =
     ? '/api/v1'
     : (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1');
 
+async function parseJsonResponse<T = any>(response: Response): Promise<T> {
+  const rawText = await response.text();
+  try {
+    return JSON.parse(rawText) as T;
+  } catch {
+    if (response.status === 502 || response.status === 504) {
+      throw new Error(
+        'Backend server is waking up from sleep (Render cold start). Please wait 20–30 seconds and try again.'
+      );
+    }
+    if (response.status === 404) {
+      throw new Error(
+        'API endpoint returned 404 HTML instead of JSON. Please check your Vercel BACKEND_API_URL setting.'
+      );
+    }
+    throw new Error(
+      `Server returned non-JSON response (HTTP ${response.status}). Please try again.`
+    );
+  }
+}
+
 export interface User {
   id: string;
   name: string;
@@ -99,7 +120,7 @@ export async function registerUser(input: RegisterInput): Promise<AuthResponse> 
     body: JSON.stringify(input),
   });
 
-  const data = await response.json();
+  const data = await parseJsonResponse<AuthResponse>(response);
   if (!response.ok) {
     throw new Error(data.message || 'Registration failed');
   }
@@ -117,7 +138,7 @@ export async function loginUser(input: LoginInput): Promise<AuthResponse> {
     body: JSON.stringify(input),
   });
 
-  const data = await response.json();
+  const data = await parseJsonResponse<AuthResponse>(response);
   if (!response.ok) {
     throw new Error(data.message || 'Login failed');
   }
@@ -131,7 +152,7 @@ export async function logoutUser(): Promise<{ success: boolean; message: string 
     credentials: 'include',
   });
 
-  const data = await response.json();
+  const data = await parseJsonResponse<{ success: boolean; message: string }>(response);
   return data;
 }
 
@@ -146,7 +167,7 @@ export async function getCurrentUser(): Promise<User | null> {
       return null;
     }
 
-    const data = await response.json();
+    const data = await parseJsonResponse<{ user?: User }>(response);
     return data.user || null;
   } catch (err) {
     return null;
@@ -162,11 +183,11 @@ export async function verifyJobDirect(input: VerifyInput): Promise<VerifyJobResp
     body: JSON.stringify(input),
   });
 
-  const data = await response.json();
+  const data = await parseJsonResponse<VerifyJobResponse>(response);
 
   if (!response.ok) {
     throw new Error(data.error || 'Failed to verify job listing');
   }
 
-  return data as VerifyJobResponse;
+  return data;
 }
